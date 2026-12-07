@@ -5454,7 +5454,7 @@ function VidaPrumo(props) {
 
 /* ══ FIXAS PRUMO ══ */
 function FixasPrumo(props) {
-  var [editFx, sEditFx] = useState(null); // {id, amount, endDate, scope}
+  var [editFx, sEditFx] = useState(null); // {id, amount, endDate, scope, cat, ...}
   var cfg = props.cfg;
   var cats = props.cats;
   var fxd = props.fxd;
@@ -5536,7 +5536,9 @@ function FixasPrumo(props) {
     else if (newStartDate) updatedFx.startDate = newStartDate;
     if (newEndDate === "") delete updatedFx.endDate;
     else if (newEndDate) updatedFx.endDate = newEndDate;
-    if (editFx.teto) updatedFx.teto = true; else delete updatedFx.teto;
+    // Categoria: vale pra todos os meses (os registros de pago/parcial são pelo id da fixa, não pela categoria)
+    if (editFx.cat) updatedFx.cat = editFx.cat; else delete updatedFx.cat;
+    if (editFx.teto && editFx.cat) updatedFx.teto = true; else delete updatedFx.teto;
     if (editFx.hs) {
       var spEd = (editFx.sp || []).filter(function(s) { return s.person && String(s.person).trim() && s.pct > 0; }).map(function(s) { return { person: String(s.person).trim().slice(0, 100), pct: Math.min(99, Math.max(1, parseInt(s.pct, 10) || 0)) }; });
       updatedFx.splits = spEd;
@@ -5710,10 +5712,10 @@ function FixasPrumo(props) {
                     <button onClick={function() {
                       var fxdRaw = cfg.fixed || [];
                       var orig = fxdRaw.find(function(x) { return x.id === f.id; }) || f;
-                      sEditFx({ id: f.id, amount: String(f.amount).replace(".", ","), startDate: orig.startDate || "", endDate: orig.endDate || "", scope: "month", origName: f.name, teto: !!orig.teto, hasCat: !!orig.cat, hs: !!orig.hasSplit, sp: (orig.splits && orig.splits.length > 0) ? orig.splits.map(function(s) { return { person: s.person, pct: s.pct }; }) : [{ person: "", pct: 0 }] });
+                      sEditFx({ id: f.id, amount: String(f.amount).replace(".", ","), startDate: orig.startDate || "", endDate: orig.endDate || "", scope: "month", origName: f.name, cat: orig.cat || "", teto: !!orig.teto, hasCat: !!orig.cat, hs: !!orig.hasSplit, sp: (orig.splits && orig.splits.length > 0) ? orig.splits.map(function(s) { return { person: s.person, pct: s.pct }; }) : [{ person: "", pct: 0 }] });
                     }}
                       style={{ background: "var(--surface-2)", border: "1px solid var(--line-2)", borderRadius: 8, color: "var(--ink-3)", width: 32, height: 32, cursor: "pointer", fontSize: 14, fontFamily: "var(--f-ui)" }}
-                      title="Editar valor / prazo">{"✎"}</button>
+                      title="Editar valor, categoria e prazo">{"✎"}</button>
                     <button onClick={function() { rmFx(f.id); }} className="prumo-icon-x" title="Remover" style={{ width: 32, height: 32, fontSize: 16 }}>{"×"}</button>
                   </div>
                 </div>
@@ -5771,6 +5773,12 @@ function FixasPrumo(props) {
                     value={editFx.amount}
                     onChange={function(e) { sEditFx({ ...editFx, amount: e.target.value }); }} />
                 </div>
+              </div>
+              <div>
+                <div className="prumo-lbl" style={{ marginBottom: 4 }}>{"Categoria"}</div>
+                <CatS prumo value={editFx.cat || ""} cats={cats} pcts={cfg.pcts}
+                  onChange={function(e) { var nc = e.target.value; sEditFx({ ...editFx, cat: nc, hasCat: !!nc, teto: nc ? editFx.teto : false }); }} />
+                <div className="prumo-cap" style={{ fontSize: 11, marginTop: 4 }}>{"Vale para todos os meses desta fixa, passados e futuros. Os pagamentos já marcados continuam."}</div>
               </div>
               <div>
                 <div className="prumo-lbl" style={{ marginBottom: 6 }}>{"Escopo da mudança de valor"}</div>
